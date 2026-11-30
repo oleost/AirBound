@@ -215,7 +215,7 @@ async def ha_settings() -> str:
 
 def main() -> None:
     print(f"testing {begin_run()[:12]}")
-    results, failed, started_at = {}, False, time.time()
+    results, failed = {}, False
     with BetaVM():
         for name, step in (("beta", to_beta), ("install", ensure_installed)):
             started = time.monotonic()
@@ -234,6 +234,10 @@ def main() -> None:
                 ("integration", [sys.executable, "-m", "pytest", "-q", "tests/integration"], 1800),
             ):
                 started = time.monotonic()
+                if name == "deploy":
+                    # The beta VM boots with whatever version the last beta run left on it, and that
+                    # version's refusals say nothing about this commit: count only from here on.
+                    deployed_at = time.time()
                 try:
                     out = run(cmd, timeout=timeout, quiet=True).strip().splitlines()
                     results[name] = {"ok": True, "detail": out[-1] if out else "", "seconds": round(time.monotonic() - started)}
@@ -255,7 +259,7 @@ def main() -> None:
                         break
         if not failed:
             try:
-                results["confinement"] = {"ok": True, "detail": confinement.check(env("BETA_VMID"), since=started_at)}
+                results["confinement"] = {"ok": True, "detail": confinement.check(env("BETA_VMID"), since=deployed_at)}
                 print(f"✓ confinement: {results['confinement']['detail']}")
             except Exception as err:
                 results["confinement"] = {"ok": False, "detail": str(err)}
