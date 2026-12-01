@@ -1,6 +1,6 @@
 # Builds Caddy for the hosted relay's website (airbound-web) from source with
-# the newest Go and current golang.org/x, klauspost/compress and go-jose
-# libraries, and publishes the archives as a release of this repository.
+# the newest Go and current golang.org/x, klauspost/compress, go-jose and
+# OpenTelemetry libraries, and publishes the archives as a release of this repository.
 #
 # Why: the official Caddy binaries keep the Go version and libraries of their
 # release day until the next Caddy release. Caddy 2.11.9 came with Go 1.27.3,
@@ -24,10 +24,11 @@ permissions:
 
 env:
   CADDY_VERSION: "2.11.9"
-  BUILD: "airbound1"
+  BUILD: "airbound2"
   XCADDY_VERSION: "v0.4.7"
   # Libraries raised to their newest release; Caddy's own choice otherwise.
-  LIBRARIES: "golang.org/x/net golang.org/x/crypto golang.org/x/text golang.org/x/sys github.com/klauspost/compress github.com/go-jose/go-jose/v4"
+  # The OpenTelemetry modules are released together and raised together.
+  LIBRARIES: "golang.org/x/net golang.org/x/crypto golang.org/x/text golang.org/x/sys github.com/klauspost/compress github.com/go-jose/go-jose/v4 go.opentelemetry.io/otel go.opentelemetry.io/otel/trace go.opentelemetry.io/otel/metric go.opentelemetry.io/otel/log go.opentelemetry.io/otel/sdk go.opentelemetry.io/otel/sdk/log go.opentelemetry.io/otel/sdk/metric"
 
 jobs:
   build:
@@ -83,6 +84,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="caddy-v${CADDY_VERSION}-${BUILD}"
-          notes="Caddy ${CADDY_VERSION} built from source with xcaddy by GitHub Actions with $(cat work/go-version.txt) and current golang.org/x, klauspost/compress and go-jose libraries, no extra modules. Used by the hosted relay's website. See .github/workflows/caddy.yaml."
+          notes="Caddy ${CADDY_VERSION} built from source with xcaddy by GitHub Actions with $(cat work/go-version.txt) and current golang.org/x, klauspost/compress, go-jose and OpenTelemetry libraries, no extra modules. Used by the hosted relay's website. See .github/workflows/caddy.yaml."
           gh release create "$tag" dist/*.tar.gz dist/sha256sums.txt dist/govulncheck.txt \
             --repo "${{ github.repository }}" --title "$tag" --notes "$notes" --latest=false

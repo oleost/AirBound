@@ -8,6 +8,13 @@ RUN xcaddy build \
     --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.9 \
     --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.4 \
     --replace github.com/go-chi/chi/v5=github.com/go-chi/chi/v5@v5.4.0 \
+    --replace go.opentelemetry.io/otel=go.opentelemetry.io/otel@v1.47.0 \
+    --replace go.opentelemetry.io/otel/trace=go.opentelemetry.io/otel/trace@v1.47.0 \
+    --replace go.opentelemetry.io/otel/metric=go.opentelemetry.io/otel/metric@v1.47.0 \
+    --replace go.opentelemetry.io/otel/log=go.opentelemetry.io/otel/log@v1.47.0 \
+    --replace go.opentelemetry.io/otel/sdk=go.opentelemetry.io/otel/sdk@v1.47.0 \
+    --replace go.opentelemetry.io/otel/sdk/log=go.opentelemetry.io/otel/sdk/log@v1.47.0 \
+    --replace go.opentelemetry.io/otel/sdk/metric=go.opentelemetry.io/otel/sdk/metric@v1.47.0 \
     --output /usr/bin/caddy
 
 FROM crowdsecurity/crowdsec:v1.8.2@sha256:65b74942f7e7ed5c60fde4ac15fc4ba715904c398c8b16dd451f4907d90347d4 AS crowdsec

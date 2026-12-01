@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.13
+
+- Caddy, which serves your address, is built with the newest OpenTelemetry libraries, which fix a way to slow it down with crafted requests. There is nothing you have to do.
+
 ## 0.15.12
 
 - Caddy, which serves your address, gets the newest CrowdSec module (0.15.1), which recognises blocked addresses more reliably and has an updated attack rule, and is built from the newest Caddy build image. There is nothing you have to do.
