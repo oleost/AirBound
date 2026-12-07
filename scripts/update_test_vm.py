@@ -30,7 +30,9 @@ async def main() -> None:
         print(f"channel: {channel}" + ("" if check_only else " -> stable"))
         if not check_only:
             await beta.supervisor("/supervisor/options", "post", {"channel": "stable"})
-            await beta.supervisor("/supervisor/reload", "post", timeout=300)
+    # The Supervisor checks for new versions only now and then; without a reload
+    # it can call a release from hours ago the newest.
+    await beta.supervisor("/supervisor/reload", "post", timeout=300)
     for part in ("supervisor", "os", "core"):
         info = await beta.supervisor(f"/{part}/info")
         print(f"{part}: {info['version']} (newest {info['version_latest']})")
