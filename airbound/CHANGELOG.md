@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.14
+
+- The add-on uses the newest version (51) of its cryptography library, built with OpenSSL 4.1.1. There is nothing you have to do.
+
 ## 0.15.13
 
 - Caddy, which serves your address, is built with the newest OpenTelemetry libraries, which fix a way to slow it down with crafted requests. There is nothing you have to do.
