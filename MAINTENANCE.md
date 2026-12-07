@@ -40,10 +40,11 @@ needs a decision under **Action needed**.
   - Rebuild frp and the relay website's Caddy with the newest Go, and newer versions if there are any (see below).
   - Update Caddy, its modules, CrowdSec and the Python base image when newer ones are out.
   - Update the test VM to the newest Home Assistant (`python scripts/update_test_vm.py`) and run the test round. The test VM stays on Home Assistant's stable channel, since it tests what users run; the script moves it back if it finds it on another.
-- **When Home Assistant has a beta out** (the report says so, about a week before each monthly release): run `python scripts/beta.py`. A failure doesn't block other releases, but fix it and release before HA's release day, or report it to Home Assistant if the fault is theirs.
+- **Before every release:** `python scripts/e2e.py` and `python scripts/beta.py` on the commit to be released (see the release gate).
+- **When Home Assistant has a beta out** (the report says so, about a week before each monthly release): run `python scripts/beta.py` then too, even with no release planned. A failure that is Home Assistant's fault blocks a release until it is fixed or accepted with `--accept-beta "reason"`; fix it and release before HA's release day, or report it to Home Assistant.
   - Release through the normal path below.
 - **Within 48 hours:** a critical vulnerability that the internet can reach. That means frps on the relays, Caddy, Home Assistant's login path, or OpenSSL/Python in the add-on. Fix it, test it, release it.
-- **Release gate:** `scripts/release.py` refuses to promote a release when the last scan is older than 7 days, a scan failed, or a critical finding is open, unless the release is the fix for it. Test results count only for the exact commit they ran on; commits that change nothing but documentation (`*.md`, `docs/`, `assets/`) may reuse the last result.
+- **Release gate:** `scripts/release.py` refuses to promote a release when the last scan is older than 7 days, a scan failed, or a critical finding is open, unless the release is the fix for it. It needs a passing test round (`e2e.py`) and a passing beta check (`beta.py`) for the commit, and every integration test must have passed in one of the two: the test VM keeps its hosted setup and skips the tests that need a self-signed one, and the beta VM skips those that need the hosted relay. Both runs record each test's outcome, so a test that is skipped everywhere stops the release. Test results count only for the exact commit they ran on; commits that change nothing but documentation (`*.md`, `docs/`, `assets/`) may reuse the last result.
 
 ## From change to users
 
@@ -54,6 +55,9 @@ push to next ──▶ pre-push hook: unit, relay and browser tests (a failure s
       │
       ▶ test VM (follows next) ──▶ python scripts/e2e.py: hosted relay, MFA guard and
       │                           bypass probes, MFA enforcement, own relay on a fresh Ubuntu test VPS
+      │
+      ▶ beta VM ──▶ python scripts/beta.py: the integration tests with a self-signed setup,
+      │            restore included, on HA's beta channel (the stable release when no beta is out)
       │
       ▶ relay changes: python scripts/relay_staging.py ──▶ the relay installed on the Debian test VPS
       │
@@ -72,7 +76,7 @@ push to next ──▶ pre-push hook: unit, relay and browser tests (a failure s
   - Runs MFA enforcement with a throwaway user.
   - Installs the add-on's own-relay command on the Ubuntu test VPS rolled back to its `fresh` snapshot, links the test VM through it, reboots the VPS and checks that it boots cleanly with the firewall and relay up, goes back to the hosted relay, and stops the VPS.
   - Checks the AppArmor profile (`scripts/confinement.py`, as root on the VM through Proxmox's guest agent): every program runs under its own enforcing profile, nothing the round needed was refused, and a stand-in for a taken-over helper program is refused every file that isn't its own.
-- **Beta check** (`scripts/beta.py`, about 15 minutes): starts the beta VM (Home Assistant OS on the beta channel, stopped otherwise), updates the Supervisor, HA OS and Home Assistant to the newest beta, installs or updates AirBound from `next`, and runs all integration tests with a self-signed address. They include the restore test (`tests/integration/test_restore.py`): a backup of AirBound must leave out the machine key, `frpc.toml` and the logs; after restoring it the address stays off, the panel and a notification ask first, and confirming brings remote access back. The test VM skips that test, since a restore there would need a Patreon login. It ends with the same AppArmor check as the test round, on the beta's Supervisor and HA OS. Then the VM is stopped.
+- **Beta check** (`scripts/beta.py`, about 15 minutes): starts the beta VM (Home Assistant OS on the beta channel, stopped otherwise), updates the Supervisor, HA OS and Home Assistant to the newest beta, installs or updates AirBound from `next`, and runs the integration tests with a self-signed address, which the test VM skips to keep its hosted setup. They include the restore test (`tests/integration/test_restore.py`): a backup of AirBound must leave out the machine key, `frpc.toml` and the logs; after restoring it the address stays off, the panel and a notification ask first, and confirming brings remote access back. The test VM skips that test, since a restore there would need a Patreon login. It ends with the same AppArmor check as the test round, on the beta's Supervisor and HA OS. Then the VM is stopped.
 - **Hosted restore** (`scripts/hosted_restore.py`, about 5 minutes, needs the maintainer's Patreon login): restores a backup of AirBound on the test VM, checks that the address stays off until confirmed, links again and checks that the same address comes back. Run it when the restore or linking flow changes.
 - **Copied backup** (`scripts/copied_backup.py`, about 20 minutes, needs the maintainer's Patreon login): restores the test VM's AirBound backup on the beta VM, tries the copied key with a real frpc from the test VPS, checks that airbound.dev refuses it and the original warns, then links the test VM again. Run it when the machine check or linking changes.
 - **Relay staging** (`scripts/relay_staging.py`): installs `relay-server/` on the Debian test VPS, set up like airbound.dev (Debian 13, ifupdown, no netplan or networkd, 1 GB), then checks:

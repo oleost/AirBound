@@ -119,6 +119,31 @@ def begin_run() -> str:
     return _run_commit
 
 
+def integration_tests(timeout: int = 1800) -> dict:
+    """Run tests/integration against the Home Assistant in HA_URL/HA_TOKEN.
+
+    Returns a result step that names every test that passed and every one that was
+    skipped, with its reason. The test VM (hosted relay) and the beta VM
+    (self-signed) each skip what only the other can run; release.py checks that
+    every test passed on one of them, so a test can't drop out unnoticed.
+    """
+    import xml.etree.ElementTree as ET
+
+    RESULTS.mkdir(exist_ok=True)
+    report = RESULTS / "integration-junit.xml"
+    report.unlink(missing_ok=True)
+    out = run([sys.executable, "-m", "pytest", "-q", "tests/integration", f"--junitxml={report}"], timeout=timeout, quiet=True)
+    passed, skipped = [], {}
+    for case in ET.parse(report).getroot().iter("testcase"):
+        name = f"{case.get('classname')}.{case.get('name')}"
+        skip = case.find("skipped")
+        if skip is not None:
+            skipped[name] = skip.get("message", "")
+        elif case.find("failure") is None and case.find("error") is None:
+            passed.append(name)
+    return {"detail": out.strip().splitlines()[-1], "passed": sorted(passed), "skipped": skipped}
+
+
 def save_result(kind: str, results: dict) -> Path:
     """Saved under the commit the run started on. If HEAD or the files changed during the
     run, the tested code is uncertain, so the result fails whatever the tests said."""

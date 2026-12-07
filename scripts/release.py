@@ -3,15 +3,19 @@
     python scripts/release.py                 check everything, then release (no prompt)
     python scripts/release.py --check         only check
     python scripts/release.py --accept-critical "why"   release despite open critical findings (e.g. this is the fix)
+    python scripts/release.py --accept-beta "why"       release although scripts/beta.py failed (a fault in HA's beta)
 
 Refuses unless:
 - next is checked out, clean and pushed, and its image build succeeded, with images for this version;
 - this version has no tag yet;
 - the Trivy and govulncheck runs are successful and less than 7 days old;
 - no critical image finding is open (unless accepted, with a reason);
-- scripts/e2e.py passed for this exact commit, and, when relay-server/ or the
+- scripts/e2e.py and scripts/beta.py passed for this exact commit (a beta
+  failure only with --accept-beta and a reason), and, when relay-server/ or the
   hardening or scripts/relay_deploy.py changed since the last release,
-  scripts/relay_staging.py too.
+  scripts/relay_staging.py too;
+- every integration test passed in one of the two: the test VM (hosted relay)
+  and the beta VM (self-signed) each skip what only the other can run.
 Then moves main to this commit (fast-forward only), tags it, creates a GitHub
 release, and runs scripts/relay_deploy.py when the relay changed. Users'
 Home Assistants follow main; the test VM follows next.
@@ -69,7 +73,27 @@ def passed(kind: str, commit: str) -> tuple[bool, str]:
     return True, f"{kind} passed{note}" + (f" (skipped: {skipped})" if skipped else "")
 
 
-def checks(accept_critical: str) -> tuple[list[str], list[str], bool]:
+def integration_coverage(commit: str) -> str | None:
+    """None when every integration test passed on the test VM or the beta VM, else what is missing."""
+    steps = {}
+    for kind in ("e2e", "beta"):
+        tested, _ = tested_commit(kind, commit)
+        if tested is None:
+            return None  # passed() already reports the missing result
+        step = json.loads((RESULTS / f"{kind}-{tested[:12]}.json").read_text())["results"].get("integration", {})
+        if "passed" not in step:
+            return f"the {kind} result doesn't list its integration tests (made by an older script); run scripts/{kind}.py again"
+        steps[kind] = step
+    passed_somewhere = set(steps["e2e"]["passed"]) | set(steps["beta"]["passed"])
+    known = passed_somewhere | set(steps["e2e"]["skipped"]) | set(steps["beta"]["skipped"])
+    missing = sorted(known - passed_somewhere)
+    if missing:
+        reasons = {t: steps["beta"]["skipped"].get(t) or steps["e2e"]["skipped"].get(t) for t in missing}
+        return "integration tests that passed on neither the test VM nor the beta VM: " + "; ".join(f"{t} ({r})" for t, r in reasons.items())
+    return None
+
+
+def checks(accept_critical: str, accept_beta: str = "") -> tuple[list[str], list[str], bool]:
     problems, notes = [], []
     commit, ver = head_commit(), version()
     if run(["git", "rev-parse", "--abbrev-ref", "HEAD"], quiet=True).strip() != "next":
@@ -119,6 +143,17 @@ def checks(accept_critical: str) -> tuple[list[str], list[str], bool]:
 
     ok, note = passed("e2e", commit)
     (notes if ok else problems).append(note)
+    ok, note = passed("beta", commit)
+    if ok:
+        notes.append(note)
+    elif accept_beta and not note.startswith("no "):
+        notes.append(f"{note}; accepted: {accept_beta}")
+    else:
+        problems.append(note + ("" if note.startswith("no ") else "; fix it, or --accept-beta \"reason\" if the fault is in Home Assistant's beta"))
+    if gap := integration_coverage(commit):
+        problems.append(gap)
+    else:
+        notes.append("every integration test passed on the test VM or the beta VM")
 
     relay_files = run(["git", "diff", "--name-only", "origin/main", commit, "--", *RELAY_PATHS], quiet=True).split()
     relay_changed = any(not f.endswith(".md") for f in relay_files)  # a README alone doesn't need a deploy
@@ -135,11 +170,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="only check, release nothing")
     parser.add_argument("--accept-critical", metavar="WHY", default="", help="release despite open critical findings")
+    parser.add_argument("--accept-beta", metavar="WHY", default="", help="release although scripts/beta.py failed, for a fault in HA's beta")
     parser.add_argument("urls", nargs="*", metavar="https://...", help="passed on to scripts/relay_deploy.py")
     args = parser.parse_args()
     if bad := [u for u in args.urls if not u.startswith("https://")]:
         parser.error(f"unexpected argument: {' '.join(bad)}")
-    problems, notes, relay_changed, addon_changed = checks(args.accept_critical)
+    problems, notes, relay_changed, addon_changed = checks(args.accept_critical, args.accept_beta)
     for note in notes:
         print(f"✓ {note}")
     for problem in problems:

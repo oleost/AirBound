@@ -36,12 +36,13 @@ plus the relay server behind the hosted service at airbound.dev
 .venv/Scripts/python scripts/update_test_vm.py       # newest stable Home Assistant on the test VM
 .venv/Scripts/python scripts/e2e.py                  # full test round, required before a release
 .venv/Scripts/python scripts/relay_staging.py        # relay changes, on the Debian test VPS
-.venv/Scripts/python scripts/beta.py                 # Home Assistant's beta channel
+.venv/Scripts/python scripts/beta.py                 # beta VM, self-signed half of the tests; required before a release
 .venv/Scripts/python scripts/hosted_restore.py       # restore in hosted mode; needs the maintainer's Patreon login
 .venv/Scripts/python scripts/copied_backup.py        # a copied backup on the beta VM; needs the Patreon login too
 ```
 
 `scripts/release.py` (on the maintainer's request) refuses to release a commit without fresh
-scans and a passing test round for that exact commit; relay changes also need
+scans, a passing `e2e.py` and `beta.py` for that exact commit, and every integration test
+passed on one of the two VMs (each skips what only the other can run); relay changes also need
 relay staging, and it then runs `scripts/relay_deploy.py`.
 Without flags it releases at once, with no prompt: run `--check` first.

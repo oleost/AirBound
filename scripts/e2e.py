@@ -27,7 +27,7 @@ import aiohttp
 from yarl import URL
 
 import confinement
-from testenv import ROOT, TestVPS, begin_run, env, run, save_result
+from testenv import ROOT, TestVPS, begin_run, env, integration_tests, run, save_result
 
 from conftest import LOCAL_URL, create_user, ingress  # noqa: E402
 from ha import HA  # noqa: E402
@@ -131,9 +131,8 @@ async def hosted() -> str:
         raise RuntimeError(f"health checks not green: {bad}; outside answers {status_code(url)}")
 
 
-def integration() -> str:
-    out = run([sys.executable, "-m", "pytest", "-q", "tests/integration"], timeout=1800, quiet=True)
-    return out.strip().splitlines()[-1]
+def integration() -> dict:
+    return integration_tests()
 
 
 async def bypass() -> str:
@@ -229,7 +228,11 @@ def main() -> None:
         started = time.monotonic()
         try:
             detail = asyncio.run(scenario()) if asyncio.iscoroutinefunction(scenario) else scenario()
-            results[name] = {"ok": True, "detail": detail, "seconds": round(time.monotonic() - started)}
+            extra = {}
+            if isinstance(detail, dict):  # the integration step also names each test that passed or was skipped
+                extra = {k: v for k, v in detail.items() if k != "detail"}
+                detail = detail["detail"]
+            results[name] = {"ok": True, "detail": detail, "seconds": round(time.monotonic() - started), **extra}
             print(f"✓ {name}: {detail}")
         except Exception as err:  # every scenario reports, even after a failure
             failed = True

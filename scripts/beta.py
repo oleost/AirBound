@@ -10,8 +10,12 @@ stopped again. HA's betas come out about a week before each monthly release;
 the weekly maintenance report says when one is out.
 
 The beta VM has no hosted address, so the tests put AirBound live with a
-self-signed certificate, and every integration test runs. A failure here
-doesn't block a normal release, but it must be fixed before HA's release day.
+self-signed certificate, and the integration tests the test VM has to skip
+(its hosted setup stays in place) run here. release.py needs a passing beta run
+for the commit it releases; when no beta is out, the beta channel carries the
+stable release, so this is then the self-signed half of the test round. A
+failure that is Home Assistant's fault can be released past with
+--accept-beta "reason", but it must be fixed before HA's release day.
 The result is written to test-results/beta-<commit>.json.
 
 .env: BETA_VMID and BETA_HA_TOKEN (plus PROXMOX_HOST and PROXMOX_KEY, shared
@@ -32,7 +36,7 @@ import urllib.request
 import aiohttp
 import websockets
 
-from testenv import ROOT, begin_run, env, run, save_result, ssh
+from testenv import ROOT, begin_run, env, integration_tests, run, save_result, ssh
 
 # Everything that follows (ha.py, deploy.py, the integration tests) talks to the beta VM.
 os.environ["HA_TOKEN"] = env("BETA_HA_TOKEN")
@@ -231,7 +235,7 @@ def main() -> None:
         if not failed:
             for name, cmd, timeout in (
                 ("deploy", [sys.executable, "scripts/deploy.py"], 2400),
-                ("integration", [sys.executable, "-m", "pytest", "-q", "tests/integration"], 1800),
+                ("integration", None, 1800),
             ):
                 started = time.monotonic()
                 if name == "deploy":
@@ -239,8 +243,12 @@ def main() -> None:
                     # version's refusals say nothing about this commit: count only from here on.
                     deployed_at = time.time()
                 try:
-                    out = run(cmd, timeout=timeout, quiet=True).strip().splitlines()
-                    results[name] = {"ok": True, "detail": out[-1] if out else "", "seconds": round(time.monotonic() - started)}
+                    if cmd is None:  # the integration tests, with each test's outcome kept for release.py
+                        step = integration_tests(timeout)
+                    else:
+                        out = run(cmd, timeout=timeout, quiet=True).strip().splitlines()
+                        step = {"detail": out[-1] if out else ""}
+                    results[name] = {"ok": True, **step, "seconds": round(time.monotonic() - started)}
                     print(f"✓ {name}: {results[name]['detail']}")
                 except Exception as err:
                     results[name] = {"ok": False, "detail": str(err)}
