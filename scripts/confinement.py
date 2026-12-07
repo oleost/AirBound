@@ -5,7 +5,9 @@
 
 Three checks, as root on the VM through Proxmox's guest agent:
 
-1. Every program of the add-on runs under its own profile, enforcing.
+1. Every program of the add-on runs under its own profile, enforcing, and exactly the
+   programs the add-on's mode calls for run: frpc only with a relay (own or hosted), as
+   golive.start_saved starts it. The summary names them, and the files the probe found.
 2. Nothing the add-on needed was refused since it started (or since a given time): a refusal
    means the profile is too tight, and some feature quietly broke.
 3. What a taken-over helper program could read. Caddy's own file server stands in for the
@@ -47,12 +49,22 @@ MAY_READ = {
     "crowdsec": {"/data/crowdsec/bouncer.key", "/data/logs/access.log"},
 }
 HELPERS = {"caddy": "caddy", "frpc": "frpc", "crowdsec": "crowdsec", "cscli": "crowdsec"}
+ALWAYS = {"docker-init", "python", "caddy", "crowdsec"}  # what runs in every mode
+SHORT_LIVED = {"cscli"}  # CrowdSec's command line, may be caught mid-run
+
+
+def expected_programs(settings: dict) -> set[str]:
+    """The programs the add-on runs in this setup; frpc only with a relay, as golive.start_saved starts it."""
+    relay = settings.get("live") == "true" and settings.get("mode") in ("relay", "hosted") and settings.get("restored") != "true"
+    return ALWAYS | ({"frpc"} if relay else set())
 PROBE_PORT = 18080
 
 LOOK = r"""
 N=$(docker ps --format '{{.Names}}' | grep '_airbound$' | head -1)
 [ -n "$N" ] || { echo "ERROR the AirBound container isn't running"; exit 0; }
 echo "CONTAINER $N $(docker inspect "$N" --format '{{.AppArmorProfile}}')"
+DATA=$(docker inspect "$N" --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}')
+echo "SETTINGS $(grep -o '"\(mode\|live\|restored\)": [^,]*' "$DATA/settings.json" | tr -d ' "' | tr '\n' ' ')"
 for p in $(docker top "$N" -o pid | tail -n +2); do echo "PROCESS $(cat /proc/$p/comm) $(cat /proc/$p/attr/current)"; done
 # The probe below is refused on purpose; what it left in the log is not the add-on's.
 S=SINCE; P=$(cat /run/airbound_probe_end 2>/dev/null || echo 0); [ "$P" -gt "$S" ] && S=$P
@@ -116,12 +128,21 @@ def check(vmid: str, since: float | None = None) -> str:
     if not main.endswith("_airbound"):
         raise RuntimeError(f"the add-on runs under {main}, not its own profile")
     processes = [line.split(None, 2)[1:] for line in seen if line.startswith("PROCESS")]
+    settings_line = next((line for line in seen if line.startswith("SETTINGS")), "")
+    settings = dict(part.split(":", 1) for part in settings_line.split()[1:] if ":" in part)
+    names = {name for name, _ in processes} - SHORT_LIVED
+    expected = expected_programs(settings)
+    if names != expected:
+        raise RuntimeError(
+            f"programs not as the mode calls for (mode {settings.get('mode') or '?'}, live {settings.get('live')}): "
+            f"running {sorted(names)}, expected {sorted(expected)}"
+        )
     wrong = []
     for name, profile in processes:
         want = f"{main}//{HELPERS[name]} (enforce)" if name in HELPERS else f"{main} (enforce)"
         if profile != want:
             wrong.append(f"{name} runs under {profile}, expected {want}")
-    if wrong or not {"python", "caddy", "crowdsec"} <= {name for name, _ in processes}:
+    if wrong:
         raise RuntimeError(f"profiles not as expected: {wrong or processes}")
     refused = [line.removeprefix("REFUSED ").strip() for line in seen if line.startswith("REFUSED")]
     if refused:
@@ -148,10 +169,13 @@ def check(vmid: str, since: float | None = None) -> str:
                 blocked += 1
     if leaks:
         raise RuntimeError("; ".join(leaks))
+    absent = [path for path in PATHS if path not in there]
     return (
-        f"{len(processes)} programs each under their own enforcing profile, nothing they needed was refused; "
+        f"mode {settings.get('mode') or '?'}: {len(processes)} programs ({', '.join(sorted(name for name, _ in processes))}) "
+        f"each under their own enforcing profile, as the mode calls for; nothing they needed was refused; "
         f"a taken-over helper was refused {blocked} of {blocked} reads of other programs' files "
-        f"(all {len(there)} readable under Docker's general profile)"
+        f"(all {len(there)} readable under Docker's general profile"
+        + (f"; not present in this setup: {', '.join(absent)}" if absent else "") + ")"
     )
 
 
