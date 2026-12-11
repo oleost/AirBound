@@ -11,12 +11,12 @@ from dataclasses import asdict, dataclass
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
-from . import ha_bans, hosted, machine, network, relay, users
+from . import ha_alerts, ha_bans, hosted, machine, network, relay, users
 from .certwatch import CertWatch
 from .cloudflare import Cloudflare, CloudflareError
 from .crowdsec import CrowdSec
 from .settings import Settings
-from .supervisor import Supervisor
+from .supervisor import Supervisor, SupervisorError
 
 ADDON_NETWORK = ipaddress.ip_network("172.30.33.0/24")
 OUTSIDE_TEST_ADDRESS = "198.51.100.23"  # documentation range (RFC 5737): stands in for any outsider
@@ -30,6 +30,8 @@ class Check:
     detail: str
     fix_label: str | None = None
     fix_step: str | None = None  # wizard step that fixes it
+    link_label: str | None = None  # a page elsewhere that explains it, opened in a new tab
+    link_url: str | None = None
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -82,6 +84,35 @@ def check_password_login(providers: list[dict] | None) -> Check:
         f"Home Assistant offers outside visitors a login without password ({', '.join(others)}). "
         "That skips both password and MFA. Remove it (usually trusted_networks in configuration.yaml) "
         "and restart Home Assistant.",
+    )
+
+
+def check_ha_version(version: str, alerts: list) -> Check | None:
+    """Home Assistant's own alerts about its core that apply to the running version; None when there are none."""
+    found = ha_alerts.affecting_core(alerts, version)
+    if not found:
+        return None
+    fixed = [(a.get("homeassistant") or {}).get("resolved_in_version", "") for a in found]
+    target = max((f for f in fixed if ha_alerts.parse_version(f)), key=ha_alerts.parse_version, default=None)
+    titles = "; ".join(a.get("title") or a.get("id", "") for a in found)
+    detail = (
+        f"Home Assistant has issued a warning about version {version}, the one running here: {titles}. "
+        "Remote access is on, so this Home Assistant can be reached from the internet. "
+        + (f"Update Home Assistant to {target} or newer" if target else "Update Home Assistant as soon as a fix is out")
+        + " (Settings → System → Updates; make a backup first). "
+        "If you can't update now, you can turn off remote access until you have."
+    )
+    url = found[0].get("alert_url") or ""
+    link = url if url.startswith("https://alerts.home-assistant.io/") else None
+    return Check(
+        "ha_version",
+        "Home Assistant version",
+        False,
+        detail,
+        "Turn off remote access",
+        "off",
+        link_label="Read Home Assistant's warning" if link else None,
+        link_url=link,
     )
 
 
@@ -293,6 +324,16 @@ async def check_membership(settings: Settings, session: ClientSession) -> Check 
     return Check("membership", title, False, "The hosted relay doesn't know this Home Assistant any more. Link it again.", "Link again", "hosted")
 
 
+async def ha_version_check(supervisor: Supervisor, session: ClientSession) -> Check | None:
+    alerts = await ha_alerts.core_alerts(session)
+    if not alerts:
+        return None  # no list, no verdict: an unreachable alerts site is not a warning
+    try:
+        version = (await supervisor.get("/core/info")).get("version", "")
+    except SupervisorError:
+        return None
+    return check_ha_version(version, alerts)
+
 async def run_all(
     settings: Settings,
     supervisor: Supervisor,
@@ -337,6 +378,7 @@ async def run_all(
         if settings.mode in ("relay", "hosted"):
             pending.append(check_relay(settings, frpc, session))
         pending.append(check_certificate(settings))
+        pending.append(ha_version_check(supervisor, session))
         if settings.tls in ("cloudflare", "hosted"):
             pending.append(check_dns(settings, session))
             pending.append(check_certificate_lock(settings, session, certwatch))

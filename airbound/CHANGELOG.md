@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.15
+
+- **AirBound warns when your Home Assistant version has a known security flaw.** Home Assistant publishes warnings about its own versions, such as the one about version 2026.12.1 and older this week. While remote access is on and the version you run is affected, the AirBound status page and a Home Assistant notification say so, with a link to the warning and the version to update to. Remote access stays on; turning it off until you have updated is your choice.
+- To know about these warnings, AirBound reads Home Assistant's public list at alerts.home-assistant.io about once an hour, the same list Home Assistant reads for its own Repairs.
+- **If you run Home Assistant 2026.12.1 or older, update to 2026.12.2 now** (Settings → System → Updates; make a backup first).
+
 ## 0.15.14
 
 - The add-on uses the newest version (51) of its cryptography library, built with OpenSSL 4.1.1. There is nothing you have to do.

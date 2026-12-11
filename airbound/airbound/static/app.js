@@ -827,7 +827,8 @@ steps.overview = () => {
     .map(
       (c) => `<div class="check ${c.ok ? "ok" : "bad"}"><span class="dot" aria-hidden="true"></span>
         <div class="grow"><b>${esc(c.title)}</b> <span class="sr-only">${c.ok ? "OK" : "Needs attention"}</span><div class="muted">${esc(c.detail)}</div>
-        ${c.fix_step ? `<div class="actions" style="margin-top:8px"><button data-action="goto" data-step="${esc(c.fix_step)}">${esc(c.fix_label)}</button></div>` : ""}</div></div>`
+        ${c.fix_step ? `<div class="actions" style="margin-top:8px"><button data-action="goto" data-step="${esc(c.fix_step)}">${esc(c.fix_label)}</button></div>` : ""}
+        ${c.link_url ? `<div class="actions" style="margin-top:8px"><a class="button" href="${esc(c.link_url)}" target="_blank" rel="noopener">${esc(c.link_label)}</a></div>` : ""}</div></div>`
     )
     .join("");
   return frame(

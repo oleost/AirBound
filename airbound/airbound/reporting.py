@@ -192,7 +192,9 @@ class Reporter:
         titles = sorted(c.title for c in problems) if live or settings.restored else []
         if titles != self._problems:
             if titles:
-                lines = "\n".join(f"- **{c.title}**: {c.detail}" for c in problems)
+                lines = "\n".join(
+                    f"- **{c.title}**: {c.detail}" + (f" [{c.link_label}]({c.link_url})" if c.link_url else "") for c in problems
+                )
                 await self._notify("Needs attention", f"{lines}\n\nOpen AirBound in the sidebar to fix it.", "status")
             else:
                 await self._dismiss("status")
