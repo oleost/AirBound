@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.16
+
+- AirBound's "Needs attention" notification no longer tells you to open AirBound for problems you fix somewhere else, such as updating Home Assistant, a login setting in configuration.yaml, or a payment on Patreon. Each problem still says where to fix it. There is nothing you have to do.
+
 ## 0.15.15
 
 - **AirBound warns when your Home Assistant version has a known security flaw.** Home Assistant publishes warnings about its own versions, such as the one about version 2026.12.1 and older this week. While remote access is on and the version you run is affected, the AirBound status page and a Home Assistant notification say so, with a link to the warning and the version to update to. Remote access stays on; turning it off until you have updated is your choice.

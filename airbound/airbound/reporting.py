@@ -37,6 +37,16 @@ CERT_WARNING_DAYS = 14
 PREFIX = "airbound"
 
 
+def where_to_fix(problems: list[checks.Check]) -> str:
+    """The notification's last line: send people to AirBound only for what they fix there."""
+    inside = [c for c in problems if not c.fixed_outside]
+    if not inside:
+        return ""  # each line already says where to fix it
+    if len(inside) == len(problems):
+        return "\n\nOpen AirBound in the sidebar to fix it."
+    return "\n\nOpen AirBound in the sidebar for the rest."
+
+
 def remote_login_message(username: str, ip: str) -> str:
     who = username or "Someone"
     return (
@@ -195,7 +205,7 @@ class Reporter:
                 lines = "\n".join(
                     f"- **{c.title}**: {c.detail}" + (f" [{c.link_label}]({c.link_url})" if c.link_url else "") for c in problems
                 )
-                await self._notify("Needs attention", f"{lines}\n\nOpen AirBound in the sidebar to fix it.", "status")
+                await self._notify("Needs attention", lines + where_to_fix(problems), "status")
             else:
                 await self._dismiss("status")
             self._problems = titles

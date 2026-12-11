@@ -148,3 +148,7 @@ def test_never_fetched_or_too_old_means_no_verdict(clock):
 
 def test_a_body_that_is_not_a_list_is_refused(clock):
     assert asyncio.run(ha_alerts.core_alerts(FakeSession({"error": "x"}))) is None
+
+
+def test_fixed_by_updating_home_assistant_not_in_airbound():
+    assert check_ha_version("2026.12.1", ALERTS).fixed_outside

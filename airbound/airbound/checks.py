@@ -32,6 +32,7 @@ class Check:
     fix_step: str | None = None  # wizard step that fixes it
     link_label: str | None = None  # a page elsewhere that explains it, opened in a new tab
     link_url: str | None = None
+    fixed_outside: bool = False  # fixed somewhere else than AirBound, which the detail names
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -84,6 +85,7 @@ def check_password_login(providers: list[dict] | None) -> Check:
         f"Home Assistant offers outside visitors a login without password ({', '.join(others)}). "
         "That skips both password and MFA. Remove it (usually trusted_networks in configuration.yaml) "
         "and restart Home Assistant.",
+        fixed_outside=True,
     )
 
 
@@ -113,6 +115,7 @@ def check_ha_version(version: str, alerts: list) -> Check | None:
         "off",
         link_label="Read Home Assistant's warning" if link else None,
         link_url=link,
+        fixed_outside=True,  # by updating Home Assistant
     )
 
 
@@ -311,6 +314,7 @@ async def check_membership(settings: Settings, session: ClientSession) -> Check 
             False,
             f"Patreon couldn't renew your membership, perhaps because of a card problem. Remote access keeps working{when}; "
             f"update your payment on Patreon: {info.get('manage_url', '')}",
+            fixed_outside=True,
         )
     if state == "expired":
         return Check(

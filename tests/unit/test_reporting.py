@@ -48,3 +48,14 @@ async def test_guard_reports_successful_login(aiohttp_client):
     await client.post(f"/auth/login_flow/{FLOW}", json={"username": "kari", "password": "p"}, headers={"X-Forwarded-For": "198.51.100.4"})
     await client.post(f"/auth/login_flow/{FLOW}", json={"code": "123456"}, headers={"X-Forwarded-For": "198.51.100.4"})
     assert [(e, i["ip"], i["username"]) for e, i in events] == [("login", "198.51.100.4", "kari")]
+
+
+def test_notification_sends_people_to_airbound_only_for_what_they_fix_there():
+    from airbound.checks import Check
+    from airbound.reporting import where_to_fix
+
+    inside = Check("mfa", "Two-step login", False, "x", "Set up two-step login", "users")
+    outside = Check("ha_version", "Home Assistant version", False, "Update Home Assistant", fixed_outside=True)
+    assert where_to_fix([inside]) == "\n\nOpen AirBound in the sidebar to fix it."
+    assert where_to_fix([outside]) == ""
+    assert where_to_fix([outside, inside]) == "\n\nOpen AirBound in the sidebar for the rest."
