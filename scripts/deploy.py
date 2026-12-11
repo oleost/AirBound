@@ -16,6 +16,8 @@ import subprocess
 import time
 import urllib.request
 
+from websockets.exceptions import WebSocketException
+
 from ha import HA, ROOT, HAError, addon_slug, load_env
 
 
@@ -81,7 +83,7 @@ async def wait_for_version(slug: str, want: str, timeout: int = 1500) -> None:
             async with HA() as ha:
                 if (await ha.supervisor(f"/addons/{slug}/info"))["version"] == want:
                     return
-        except (HAError, OSError):
+        except (HAError, OSError, WebSocketException):  # booting: the port can answer before HTTP does
             pass
     raise TimeoutError(f"the add-on didn't reach version {want}")
 
@@ -93,7 +95,7 @@ async def wait_for_supervisor(timeout: int = 900) -> None:
             async with HA() as ha:
                 if (await ha.supervisor("/info"))["state"] == "running":
                     return
-        except (HAError, OSError):
+        except (HAError, OSError, WebSocketException):  # booting: the port can answer before HTTP does
             pass
         await asyncio.sleep(10)
     raise TimeoutError("the Supervisor didn't reach the running state")
