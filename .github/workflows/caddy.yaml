@@ -24,7 +24,7 @@ permissions:
 
 env:
   CADDY_VERSION: "2.11.9"
-  BUILD: "airbound2"
+  BUILD: "airbound3"
   XCADDY_VERSION: "v0.4.7"
   # Libraries raised to their newest release; Caddy's own choice otherwise.
   # The OpenTelemetry modules are released together and raised together.
