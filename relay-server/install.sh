@@ -13,9 +13,9 @@
 # Secrets live in /etc/airbound-controller and never in this repository.
 set -eu
 
-FRP_VERSION="0.72.0"
+FRP_VERSION="0.72.1"
 # frp built from source with the newest Go by .github/workflows/frp.yaml (see why there).
-FRP_RELEASE="frp-v0.72.0-airbound2"
+FRP_RELEASE="frp-v0.72.1-airbound1"
 CADDY_VERSION="2.11.9"
 # Caddy for the website, built from source with the newest Go by .github/workflows/caddy.yaml.
 CADDY_RELEASE="caddy-v2.11.9-airbound2"
@@ -31,12 +31,12 @@ HARDEN="$HERE/../airbound/airbound/vps_harden.sh"  # shared with the personal re
 case "$(uname -m)" in
   x86_64 | amd64)
     ARCH=amd64
-    FRP_SHA=74a228797e9796faaf6b60bab88cdde957f7269eb64c958b0568532a4105c105
+    FRP_SHA=a1e61eb025f67830376dd911790070c290a52ce8285e710459d7d29493963a29
     CADDY_SHA=e2d6421efd058b79115985cbf7ed383f386b594e2435f4d56f766d72dbcb5bdb
     ;;
   aarch64 | arm64)
     ARCH=arm64
-    FRP_SHA=ca84e4fcc8c29dbf81ecb9529c14e9f344cbddfada6150be104e0b16818f89ab
+    FRP_SHA=a4c4a4224e18a05047b892121499e0f3a82079cced9e9a772b25e9ae8f6bd29a
     CADDY_SHA=abc0127354aac29a02c9422e300ccef78bcca61f3a2b9937c20c23658c4ee1e8
     ;;
   *) fail "unsupported processor: $(uname -m)" ;;

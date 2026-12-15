@@ -19,9 +19,9 @@ permissions:
   contents: read
 
 env:
-  FRP_VERSION: "0.72.0"
-  FRP_RELEASE: "frp-v0.72.0-airbound2"  # our own build, what the relays run
-  FRP_SHA256: "74a228797e9796faaf6b60bab88cdde957f7269eb64c958b0568532a4105c105"  # linux_amd64
+  FRP_VERSION: "0.72.1"
+  FRP_RELEASE: "frp-v0.72.1-airbound1"  # our own build, what the relays run
+  FRP_SHA256: "a1e61eb025f67830376dd911790070c290a52ce8285e710459d7d29493963a29"  # linux_amd64
   CADDY_VERSION: "2.11.9"
   CADDY_RELEASE: "caddy-v2.11.9-airbound2"  # our own build, the hosted relay's website
   CADDY_SHA256: "e2d6421efd058b79115985cbf7ed383f386b594e2435f4d56f766d72dbcb5bdb"  # linux_amd64

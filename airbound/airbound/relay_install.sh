@@ -6,8 +6,8 @@ set -eu
 TOKEN="__TOKEN__"
 CONTROL_PORT="__CONTROL_PORT__"
 PUBLIC_PORT="__PUBLIC_PORT__"
-VERSION="0.72.0"
-RELEASE="frp-v0.72.0-airbound2"  # frp built from source with the newest Go by AirBound's GitHub Actions
+VERSION="0.72.1"
+RELEASE="frp-v0.72.1-airbound1"  # frp built from source with the newest Go by AirBound's GitHub Actions
 
 fail() { echo "AirBound relay: $1" >&2; exit 1; }
 
@@ -16,8 +16,8 @@ command -v systemctl >/dev/null 2>&1 || fail "this server needs systemd (Debian 
 command -v curl >/dev/null 2>&1 || fail "curl is missing. Install it with: apt install -y curl"
 
 case "$(uname -m)" in
-  x86_64 | amd64) ARCH=amd64; SHA=74a228797e9796faaf6b60bab88cdde957f7269eb64c958b0568532a4105c105 ;;
-  aarch64 | arm64) ARCH=arm64; SHA=ca84e4fcc8c29dbf81ecb9529c14e9f344cbddfada6150be104e0b16818f89ab ;;
+  x86_64 | amd64) ARCH=amd64; SHA=a1e61eb025f67830376dd911790070c290a52ce8285e710459d7d29493963a29 ;;
+  aarch64 | arm64) ARCH=arm64; SHA=a4c4a4224e18a05047b892121499e0f3a82079cced9e9a772b25e9ae8f6bd29a ;;
   *) fail "unsupported processor: $(uname -m)" ;;
 esac
 
