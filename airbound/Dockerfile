@@ -19,7 +19,7 @@ RUN xcaddy build \
 
 FROM crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42 AS crowdsec
 
-FROM python:3.13.18-alpine3.25@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d AS frpc
+FROM python:3.13.18-alpine3.25@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS frpc
 ARG BUILD_ARCH=amd64
 ARG FRP_VERSION=0.72.1
 # frp built from source with the newest Go by .github/workflows/frp.yaml
@@ -34,7 +34,7 @@ RUN case "$BUILD_ARCH" in \
     && tar -xzf /tmp/frp.tgz -C /tmp \
     && mv /tmp/frp_${FRP_VERSION}_linux_${ARCH}/frpc /usr/local/bin/frpc
 
-FROM python:3.13.18-alpine3.25@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+FROM python:3.13.18-alpine3.25@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
 ARG BUILD_VERSION=dev
 ENV AIRBOUND_VERSION=$BUILD_VERSION
 COPY --from=caddy-build /usr/bin/caddy /usr/local/bin/caddy
