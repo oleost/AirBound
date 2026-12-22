@@ -182,6 +182,12 @@ def open_alerts() -> dict[str, dict[str, int]]:
         page += 1
 
 
+def fixable_in_alpine(alerts: dict[str, dict[str, int]]) -> int:
+    """High and critical findings in the image's Alpine packages. The scan lists only findings with a fix, so a new
+    image is all they need. Both architectures carry the same packages: the worst one counts, not the sum."""
+    return max((v.get("high", 0) + v.get("critical", 0) for k, v in alerts.items() if k.endswith("addon-airbound") or k == "Alpine packages"), default=0)
+
+
 def relay_ops() -> dict | None:
     token = os.environ.get("OPS_TOKEN", "")
     if not token:
@@ -266,6 +272,9 @@ def build_report() -> str:
     critical = sum(v.get("critical", 0) for v in alerts.values())
     if critical:
         actions.append(f"{critical} critical image finding(s) are open in the Security tab.")
+    alpine = fixable_in_alpine(alerts)
+    if alpine:
+        actions.append(f"{alpine} high or critical finding(s) in the add-on image's Alpine packages have a fix: bump the version, so a new image is built with them, and release.")
 
     dependabot = [pr for pr in gh(f"repos/{REPO}/pulls?state=open&per_page=50") if pr["user"]["login"].startswith("dependabot")]
     if dependabot:

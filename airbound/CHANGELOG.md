@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.18
+
+- The add-on gets the newest security fixes for the Alpine Linux packages it is built on (SQLite and BusyBox), and Caddy is built with the newest version of its cryptography library. There is nothing you have to do.
+
 ## 0.15.17
 
 - The programs AirBound bundles are updated: CrowdSec 1.8.3, frp 0.72.1 (built with Go 1.27.5), and Caddy built with Go 1.27.5 and the newest versions of its libraries. They fix known security flaws in these programs. The add-on also moves to the newest Alpine Linux (3.25). There is nothing you have to do.
