@@ -2,10 +2,11 @@
 FROM caddy:2.11.9-builder@sha256:409a9e515de42fb07fda78ac23b0c37f75d6a039858c399cad3de5c1c97eeeeb AS caddy-build
 RUN xcaddy build \
     --with github.com/caddy-dns/cloudflare@v0.2.4 \
-    --with github.com/hslatman/caddy-crowdsec-bouncer/http@v0.15.1 \
+    --with github.com/hslatman/caddy-crowdsec-bouncer/http@v0.15.2 \
     --replace golang.org/x/net=golang.org/x/net@v0.65.0 \
     --replace golang.org/x/crypto=golang.org/x/crypto@v0.62.0 \
     --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.9 \
+    --replace github.com/smallstep/certificates=github.com/smallstep/certificates@v0.31.0 \
     --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.21.0 \
     --replace github.com/go-chi/chi/v5=github.com/go-chi/chi/v5@v5.5.0 \
     --replace go.opentelemetry.io/otel=go.opentelemetry.io/otel@v1.48.0 \

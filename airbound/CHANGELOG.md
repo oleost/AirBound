@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.19
+
+- Caddy, which serves your address, is built without an old library that had known security flaws and no fix (AirBound didn't use the part they are in), and gets the newest CrowdSec module (0.15.2). There is nothing you have to do.
+
 ## 0.15.18
 
 - The add-on gets the newest security fixes for the Alpine Linux packages it is built on (SQLite and BusyBox), and Caddy is built with the newest version of its cryptography library. There is nothing you have to do.

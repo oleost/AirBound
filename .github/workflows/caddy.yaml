@@ -24,11 +24,12 @@ permissions:
 
 env:
   CADDY_VERSION: "2.11.9"
-  BUILD: "airbound4"
+  BUILD: "airbound5"
   XCADDY_VERSION: "v0.4.7"
   # Libraries raised to their newest release; Caddy's own choice otherwise.
+  # smallstep/certificates 0.31.0 drops go-jose v3, which has flaws without a fix.
   # The OpenTelemetry modules are released together and raised together.
-  LIBRARIES: "golang.org/x/net golang.org/x/crypto golang.org/x/text golang.org/x/sys github.com/klauspost/compress github.com/go-jose/go-jose/v4 github.com/go-chi/chi/v5 go.opentelemetry.io/otel go.opentelemetry.io/otel/trace go.opentelemetry.io/otel/metric go.opentelemetry.io/otel/log go.opentelemetry.io/otel/sdk go.opentelemetry.io/otel/sdk/log go.opentelemetry.io/otel/sdk/metric"
+  LIBRARIES: "golang.org/x/net golang.org/x/crypto golang.org/x/text golang.org/x/sys github.com/klauspost/compress github.com/go-jose/go-jose/v4 github.com/smallstep/certificates github.com/go-chi/chi/v5 go.opentelemetry.io/otel go.opentelemetry.io/otel/trace go.opentelemetry.io/otel/metric go.opentelemetry.io/otel/log go.opentelemetry.io/otel/sdk go.opentelemetry.io/otel/sdk/log go.opentelemetry.io/otel/sdk/metric"
 
 jobs:
   build:
