@@ -18,7 +18,7 @@ FRP_VERSION="0.72.1"
 FRP_RELEASE="frp-v0.72.1-airbound1"
 CADDY_VERSION="2.11.9"
 # Caddy for the website, built from source with the newest Go by .github/workflows/caddy.yaml.
-CADDY_RELEASE="caddy-v2.11.9-airbound4"
+CADDY_RELEASE="caddy-v2.11.9-airbound5"
 HERE=$(cd "$(dirname "$0")" && pwd)
 
 fail() { echo "AirBound hosted relay: $1" >&2; exit 1; }
@@ -32,12 +32,12 @@ case "$(uname -m)" in
   x86_64 | amd64)
     ARCH=amd64
     FRP_SHA=a1e61eb025f67830376dd911790070c290a52ce8285e710459d7d29493963a29
-    CADDY_SHA=d082f0e3c1f1fe29b96327a895a245af9c93f44c275083ce235856d83b5c48d2
+    CADDY_SHA=ee84f24e545bbf24c7ad9123aab24a6b415a300a3772451f9b7ed8d348734205
     ;;
   aarch64 | arm64)
     ARCH=arm64
     FRP_SHA=a4c4a4224e18a05047b892121499e0f3a82079cced9e9a772b25e9ae8f6bd29a
-    CADDY_SHA=d7521b9a169994bf432b6425601fa69b466d2e3619549dbcd2caff2ead34d84c
+    CADDY_SHA=86a4572c120a12def6f3af61cd9a2c8260fbd2c0c7289f2d7623bbf5941b7147
     ;;
   *) fail "unsupported processor: $(uname -m)" ;;
 esac
